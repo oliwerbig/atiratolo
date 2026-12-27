@@ -1,0 +1,43 @@
+name: CI & Cross-Platform Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  rust-checks:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - name: Install Linux Tauri deps
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libsecret-1-dev
+      - name: Run Rust core & CLI tests
+        run: cargo test -p atiratolo-core -p atiratolo-cli
+      - name: Run Clippy
+        run: cargo clippy -p atiratolo-core -p atiratolo-cli -- -D warnings
+
+  frontend-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install & test frontend
+        working-directory: app
+        run: |
+          npm ci
+          npm run typecheck
+          npm run test
+          npm run build

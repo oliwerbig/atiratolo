@@ -488,13 +488,13 @@ export const TranscriptEditor: React.FC<Props> = ({ details, seekToMs, onRefresh
                     <button
                       className="btn btn-danger"
                       style={{ padding: "3px 6px", fontSize: 11 }}
-                      title="Darab újrafuttatása Gemini Pro modellel"
+                      title="Darab újrafuttatása Gemini Transcribe 1 modellel"
                       onClick={async () => {
-                        await api.retryChunk(details.job.id, seg.chunk_id!, "gemini-2.5-pro");
+                        await api.retryChunk(details.job.id, seg.chunk_id!, "gemini-transcribe-1");
                         onRefresh();
                       }}
                     >
-                      <RefreshCw size={11} /> Pro
+                      <RefreshCw size={11} /> Újra
                     </button>
                   )}
                 </div>

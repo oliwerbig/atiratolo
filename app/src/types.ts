@@ -18,6 +18,7 @@ export type ApiTier = "free" | "paid" | "vertex_eu";
 export interface JobOptions {
   lang_hint: string | null;
   model: string;
+  ai_model: string;
   mode: ProcessingMode;
   glossary_id: string | null;
   custom_terms: string[];
@@ -178,6 +179,7 @@ export interface AppConfig {
   ytdlp_path: string;
   api_tier: ApiTier;
   default_model: string;
+  default_ai_model?: string;
   max_concurrency: number;
   audio_tokens_per_sec: number;
   monthly_cost_cap_usd: number | null;
@@ -196,7 +198,8 @@ export interface AppConfig {
 export function defaultJobOptions(): JobOptions {
   return {
     lang_hint: "hu",
-    model: "gemini-2.5-flash",
+    model: "gemini-transcribe-1",
+    ai_model: "gemini-helium",
     mode: "standard",
     glossary_id: null,
     custom_terms: [],

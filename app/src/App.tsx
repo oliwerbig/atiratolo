@@ -42,6 +42,13 @@ export default function App() {
   const [seekToMs, setSeekToMs] = useState<number | null>(null);
 
   const [options, setOptions] = useState<JobOptions>(defaultJobOptions());
+  const [availableModels, setAvailableModels] = useState<Array<{ id: string; display_name: string }>>([
+    { id: "gemini-transcribe-1", display_name: "Gemini Transcribe 1 (Dedikált ASR – Ajánlott)" },
+    { id: "gemini-helium", display_name: "Gemini Helium (Multimodális / AI Műhely / Batch -50%)" },
+    { id: "gemini-3.5-flash-lite", display_name: "Gemini 3.5 Flash-Lite (Ultra-takarékos / Batch -50%)" },
+    { id: "gemini-4-neon", display_name: "Gemini 4 Neon (Csúcsmodell – gyors)" },
+    { id: "gemini-4-carbon", display_name: "Gemini 4 Carbon (Maximális mélység)" },
+  ]);
   const [glossaries, setGlossaries] = useState<Glossary[]>([]);
   const [urlInput, setUrlInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -62,6 +69,22 @@ export default function App() {
       setGlossaries(gl);
       if (!st.has_api_key && !st.has_vertex_token && jl.length === 0) {
         setShowOnboarding(true);
+      } else if (st.has_api_key || st.has_vertex_token) {
+        api
+          .testApiConnection()
+          .then((liveModels) => {
+            if (liveModels.length > 0) {
+              setAvailableModels((prev) => {
+                const seen = new Set(prev.map((m) => m.id));
+                const merged = [...prev];
+                for (const m of liveModels) {
+                  if (!seen.has(m.id)) merged.push(m);
+                }
+                return merged;
+              });
+            }
+          })
+          .catch(() => {});
       }
     } catch {
       // Running outside Tauri (e.g. unit test / browser preview)
@@ -443,15 +466,17 @@ export default function App() {
                 <strong style={{ display: "block", marginBottom: 10 }}>Átírási beállítások</strong>
                 <div className="grid-2">
                   <div>
-                    <label className="muted">Gemini modell</label>
+                    <label className="muted">Átíró modell (élő API lista)</label>
                     <select
                       className="select"
                       value={options.model}
                       onChange={(e) => setOptions({ ...options, model: e.target.value })}
                     >
-                      <option value="gemini-2.5-flash">Gemini 2.5 Flash (Ajánlott)</option>
-                      <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite (Takarékos)</option>
-                      <option value="gemini-2.5-pro">Gemini 2.5 Pro (Legpontosabb)</option>
+                      {availableModels.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.display_name} ({m.id})
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div>
@@ -608,11 +633,11 @@ export default function App() {
                             className="btn"
                             style={{ padding: "3px 8px", fontSize: 12 }}
                             onClick={async () => {
-                              await api.retryChunk(details.job.id, c.id, "gemini-2.5-pro");
+                              await api.retryChunk(details.job.id, c.id, "gemini-transcribe-1");
                               refreshSelected(details.job.id);
                             }}
                           >
-                            Újra (Pro)
+                            Újra (Transcribe 1)
                           </button>
                         )}
                       </div>

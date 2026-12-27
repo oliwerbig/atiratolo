@@ -1,5 +1,6 @@
 pub mod fake;
 pub mod gemini_api;
+pub mod gemini_live;
 pub mod vertex_ai;
 
 use crate::config::AppConfig;
@@ -64,16 +65,28 @@ pub trait TranscriptionBackend: Send + Sync {
     async fn list_models(&self) -> Result<Vec<RemoteModelInfo>> {
         Ok(vec![
             RemoteModelInfo {
-                id: "gemini-2.5-flash".into(),
-                display_name: "Gemini 2.5 Flash".into(),
+                id: "gemini-transcribe-1".into(),
+                display_name: "Gemini Transcribe 1 (Dedikált ASR)".into(),
             },
             RemoteModelInfo {
-                id: "gemini-2.5-flash-lite".into(),
-                display_name: "Gemini 2.5 Flash-Lite".into(),
+                id: "gemini-transcribe-live-1".into(),
+                display_name: "Gemini Transcribe Live 1 (Valós idejű)".into(),
             },
             RemoteModelInfo {
-                id: "gemini-2.5-pro".into(),
-                display_name: "Gemini 2.5 Pro".into(),
+                id: "gemini-helium".into(),
+                display_name: "Gemini Helium (Alapértelmezett / AI Műhely / Batch -50%)".into(),
+            },
+            RemoteModelInfo {
+                id: "gemini-3.5-flash-lite".into(),
+                display_name: "Gemini 3.5 Flash-Lite (Ultra-takarékos / Batch -50%)".into(),
+            },
+            RemoteModelInfo {
+                id: "gemini-4-neon".into(),
+                display_name: "Gemini 4 Neon (Csúcsmodell)".into(),
+            },
+            RemoteModelInfo {
+                id: "gemini-4-carbon".into(),
+                display_name: "Gemini 4 Carbon (Maximális mélység)".into(),
             },
         ])
     }
@@ -95,9 +108,9 @@ pub fn estimate_gemini_cost(
     let pricing = cfg
         .pricing
         .get(&opts.model)
-        .or_else(|| cfg.pricing.get("gemini-2.5-flash"))
+        .or_else(|| cfg.pricing.get("gemini-helium"))
         .cloned()
-        .unwrap_or_else(|| crate::models::default_pricing_catalog()["gemini-2.5-flash"].clone());
+        .unwrap_or_else(|| crate::models::default_pricing_catalog()["gemini-helium"].clone());
 
     let audio_tokens = (duration_secs * cfg.audio_tokens_per_sec).round() as u64;
     // Hungarian speech ~130 words/min, ~2.2 tokens/word + JSON schema overhead -> ~30k output tokens/hour (~8.5 tok/sec)

@@ -88,15 +88,17 @@ export const SettingsModal: React.FC<Props> = ({ onClose, onSaved }) => {
           </div>
 
           <div>
-            <label className="muted">Alapértelmezett Gemini modell</label>
+            <label className="muted">Alapértelmezett átíró modell</label>
             <select
               className="select"
               value={cfg.default_model}
               onChange={(e) => setCfg({ ...cfg, default_model: e.target.value })}
             >
-              <option value="gemini-2.5-flash">gemini-2.5-flash (Ajánlott)</option>
-              <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Takarékos)</option>
-              <option value="gemini-2.5-pro">gemini-2.5-pro (Legpontosabb)</option>
+              <option value="gemini-transcribe-1">gemini-transcribe-1 (Dedikált ASR – Ajánlott)</option>
+              <option value="gemini-helium">gemini-helium (Alapértelmezett / AI Műhely / Batch -50%)</option>
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Ultra-takarékos / Batch -50%)</option>
+              <option value="gemini-4-neon">gemini-4-neon (Csúcsmodell – gyors)</option>
+              <option value="gemini-4-carbon">gemini-4-carbon (Maximális gondolkodási mélység)</option>
             </select>
           </div>
 

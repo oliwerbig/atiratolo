@@ -12,6 +12,8 @@ pub struct AppConfig {
     pub ytdlp_path: String,
     pub api_tier: ApiTier,
     pub default_model: String,
+    #[serde(default = "default_ai_post_model")]
+    pub default_ai_model: String,
     pub max_concurrency: usize,
     pub audio_tokens_per_sec: f64,
     pub monthly_cost_cap_usd: Option<f64>,
@@ -45,7 +47,8 @@ impl Default for AppConfig {
             ffprobe_path: "ffprobe".to_string(),
             ytdlp_path: "yt-dlp".to_string(),
             api_tier: ApiTier::Free,
-            default_model: "gemini-2.5-flash".to_string(),
+            default_model: "gemini-transcribe-1".to_string(),
+            default_ai_model: default_ai_post_model(),
             max_concurrency: 3,
             audio_tokens_per_sec: 32.0,
             monthly_cost_cap_usd: Some(25.0),
@@ -62,6 +65,10 @@ impl Default for AppConfig {
             pricing: default_pricing_catalog(),
         }
     }
+}
+
+fn default_ai_post_model() -> String {
+    "gemini-helium".to_string()
 }
 
 impl AppConfig {

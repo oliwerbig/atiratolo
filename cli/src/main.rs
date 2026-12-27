@@ -27,7 +27,7 @@ enum Commands {
         file: PathBuf,
         #[arg(long, default_value = "hu")]
         lang: String,
-        #[arg(long, default_value = "gemini-2.5-flash")]
+        #[arg(long, default_value = "gemini-transcribe-1")]
         model: String,
         #[arg(long, default_value = "standard")]
         mode: String,
@@ -45,13 +45,13 @@ enum Commands {
         url: String,
         #[arg(long, default_value = "hu")]
         lang: String,
-        #[arg(long, default_value = "gemini-2.5-flash")]
+        #[arg(long, default_value = "gemini-transcribe-1")]
         model: String,
     },
     /// Előzetes költségbecslés egy fájlra
     Estimate {
         file: PathBuf,
-        #[arg(long, default_value = "gemini-2.5-flash")]
+        #[arg(long, default_value = "gemini-transcribe-1")]
         model: String,
         #[arg(long, default_value = "standard")]
         mode: String,
@@ -81,7 +81,7 @@ enum Commands {
         dir: PathBuf,
         #[arg(long, default_value = "hu")]
         lang: String,
-        #[arg(long, default_value = "gemini-2.5-flash")]
+        #[arg(long, default_value = "gemini-transcribe-1")]
         model: String,
     },
     /// Lokális HTTP API indítása (127.0.0.1, Bearer token)

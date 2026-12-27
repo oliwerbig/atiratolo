@@ -157,6 +157,8 @@ impl TimeMapEntry {
 pub struct JobOptions {
     pub lang_hint: Option<String>,
     pub model: String,
+    #[serde(default = "default_ai_model_id")]
+    pub ai_model: String,
     pub mode: ProcessingMode,
     pub glossary_id: Option<String>,
     pub custom_terms: Vec<String>,
@@ -177,7 +179,8 @@ impl Default for JobOptions {
     fn default() -> Self {
         Self {
             lang_hint: Some("hu".to_string()),
-            model: "gemini-2.5-flash".to_string(),
+            model: "gemini-transcribe-1".to_string(),
+            ai_model: default_ai_model_id(),
             mode: ProcessingMode::Standard,
             glossary_id: None,
             custom_terms: Vec::new(),
@@ -428,35 +431,66 @@ pub fn default_speaker_colors() -> &'static [&'static str] {
     ]
 }
 
+pub fn default_ai_model_id() -> String {
+    "gemini-helium".to_string()
+}
+
 pub fn default_pricing_catalog() -> HashMap<String, ModelPricing> {
     let mut map = HashMap::new();
     let items = vec![
         ModelPricing {
-            id: "gemini-2.5-flash".into(),
-            display_name: "Gemini 2.5 Flash (Ajánlott)".into(),
-            audio_input_per_1m_usd: 1.00,
+            id: "gemini-transcribe-1".into(),
+            display_name: "Gemini Transcribe 1 (Dedikált ASR – Ajánlott)".into(),
+            audio_input_per_1m_usd: 1.25,
+            text_input_per_1m_usd: 1.25,
+            output_per_1m_usd: 7.50,
+            supports_batch: false,
+            max_output_tokens: 262_144,
+        },
+        ModelPricing {
+            id: "gemini-transcribe-live-1".into(),
+            display_name: "Gemini Transcribe Live 1 (Valós idejű streaming)".into(),
+            audio_input_per_1m_usd: 1.25,
+            text_input_per_1m_usd: 1.25,
+            output_per_1m_usd: 7.50,
+            supports_batch: false,
+            max_output_tokens: 8_192,
+        },
+        ModelPricing {
+            id: "gemini-helium".into(),
+            display_name: "Gemini Helium (Alapértelmezett multimodális / AI Műhely / Batch -50%)".into(),
+            audio_input_per_1m_usd: 1.50,
+            text_input_per_1m_usd: 1.50,
+            output_per_1m_usd: 7.50,
+            supports_batch: true,
+            max_output_tokens: 65_536,
+        },
+        ModelPricing {
+            id: "gemini-3.5-flash-lite".into(),
+            display_name: "Gemini 3.5 Flash-Lite (Ultra-takarékos / Batch -50%)".into(),
+            audio_input_per_1m_usd: 0.30,
             text_input_per_1m_usd: 0.30,
             output_per_1m_usd: 2.50,
             supports_batch: true,
-            max_output_tokens: 65536,
+            max_output_tokens: 65_536,
         },
         ModelPricing {
-            id: "gemini-2.5-flash-lite".into(),
-            display_name: "Gemini 2.5 Flash-Lite (Takarékos)".into(),
-            audio_input_per_1m_usd: 0.30,
-            text_input_per_1m_usd: 0.10,
-            output_per_1m_usd: 0.40,
+            id: "gemini-4-neon".into(),
+            display_name: "Gemini 4 Neon (Csúcsmodell – gyors mély elemzés / Q&A)".into(),
+            audio_input_per_1m_usd: 2.00,
+            text_input_per_1m_usd: 2.00,
+            output_per_1m_usd: 12.00,
             supports_batch: true,
-            max_output_tokens: 65536,
+            max_output_tokens: 65_536,
         },
         ModelPricing {
-            id: "gemini-2.5-pro".into(),
-            display_name: "Gemini 2.5 Pro (Legpontosabb)".into(),
-            audio_input_per_1m_usd: 1.25,
-            text_input_per_1m_usd: 1.25,
-            output_per_1m_usd: 10.00,
+            id: "gemini-4-carbon".into(),
+            display_name: "Gemini 4 Carbon (Maximális gondolkodási mélység)".into(),
+            audio_input_per_1m_usd: 3.00,
+            text_input_per_1m_usd: 3.00,
+            output_per_1m_usd: 15.00,
             supports_batch: true,
-            max_output_tokens: 65536,
+            max_output_tokens: 65_536,
         },
     ];
     for item in items {

@@ -505,7 +505,7 @@ impl JobEngine {
     ) -> Result<AiOutput> {
         let details = self.db.get_job_details(job_id)?;
         let transcript_text = crate::exporters::text::render_markdown(&details, false);
-        let use_model = model.unwrap_or(&details.job.model);
+        let use_model = model.unwrap_or(&details.job.options.ai_model);
 
         let sys = "Te egy magyar nyelvű szakértő átirat-elemző asszisztens vagy. Mindig pontosan az átirat tartalmára támaszkodj, ne találj ki tényeket, és használj [MM:SS] időbélyeg-hivatkozásokat.";
         let full_prompt = format!("{prompt}\n\n---\nÁTIRAT:\n{transcript_text}");
@@ -552,7 +552,7 @@ impl JobEngine {
             };
             let res = backend
                 .run_text_prompt(
-                    &details.job.model,
+                    &details.job.options.ai_model,
                     &sys,
                     &serde_json::to_string(&payload)?,
                 )

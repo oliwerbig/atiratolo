@@ -110,7 +110,7 @@ impl TranscriptionBackend for VertexAiBackend {
             .pricing
             .get(&ctx.model)
             .cloned()
-            .unwrap_or_else(|| crate::models::default_pricing_catalog()["gemini-2.5-flash"].clone());
+            .unwrap_or_else(|| crate::models::default_pricing_catalog()["gemini-helium"].clone());
         let cost_usd = (tokens_in as f64 / 1_000_000.0) * p.audio_input_per_1m_usd
             + (tokens_out as f64 / 1_000_000.0) * p.output_per_1m_usd;
 

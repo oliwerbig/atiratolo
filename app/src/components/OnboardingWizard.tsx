@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { KeyRound, ShieldAlert, CheckCircle2, ExternalLink } from "lucide-react";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { api } from "../api";
 
 interface Props {
@@ -81,15 +82,14 @@ export const OnboardingWizard: React.FC<Props> = ({ onComplete }) => {
         />
 
         <div className="row" style={{ marginTop: 12, justifyContent: "space-between" }}>
-          <a
-            href="https://aistudio.google.com/apikey"
-            target="_blank"
-            rel="noreferrer"
-            className="muted"
-            style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "#60a5fa" }}
+          <button
+            type="button"
+            className="btn"
+            style={{ background: "none", border: "none", padding: 0, color: "#60a5fa", fontSize: 12 }}
+            onClick={() => openUrl("https://aistudio.google.com/apikey").catch(() => {})}
           >
             Kulcs létrehozása (aistudio.google.com) <ExternalLink size={13} />
-          </a>
+          </button>
 
           <div className="row">
             <button className="btn" onClick={onComplete}>

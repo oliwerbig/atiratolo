@@ -10,6 +10,17 @@ use std::process::Stdio;
 use tokio::io::AsyncReadExt;
 use tokio::process::Command;
 
+pub fn cmd_no_window(program: &str) -> Command {
+    #[allow(unused_mut)]
+    let mut cmd = Command::new(program);
+    #[cfg(target_os = "windows")]
+    {
+        // CREATE_NO_WINDOW: prevents flashing black console windows from GUI app
+        cmd.creation_flags(0x0800_0000);
+    }
+    cmd
+}
+
 #[derive(Debug, Clone)]
 pub struct SpeechInterval {
     pub start_ms: u64,
@@ -80,7 +91,7 @@ struct FfprobeStream {
 }
 
 pub async fn probe_media(cfg: &AppConfig, path: &Path) -> Result<MediaProbe> {
-    let output = Command::new(&cfg.ffprobe_path)
+    let output = cmd_no_window(&cfg.ffprobe_path)
         .args([
             "-v",
             "quiet",
@@ -164,7 +175,7 @@ pub async fn probe_media(cfg: &AppConfig, path: &Path) -> Result<MediaProbe> {
 /// Checks the first 60s of a stereo file to see if L and R carry distinct speakers
 /// (correlation < 0.35), enabling free 100% channel-based diarization!
 async fn detect_distinct_stereo_channels(cfg: &AppConfig, path: &Path) -> Result<bool> {
-    let output = Command::new(&cfg.ffmpeg_path)
+    let output = cmd_no_window(&cfg.ffmpeg_path)
         .args(["-v", "error", "-t", "60", "-i"])
         .arg(path)
         .args(["-vn", "-ac", "2", "-ar", "8000", "-f", "s16le", "-"])
@@ -224,7 +235,7 @@ pub async fn extract_audio_proxy(
         None => "highpass=f=80,loudnorm=I=-16:TP=-1.5:LRA=11".to_string(),
     };
 
-    let output = Command::new(&cfg.ffmpeg_path)
+    let output = cmd_no_window(&cfg.ffmpeg_path)
         .args(["-y", "-v", "error", "-i"])
         .arg(source)
         .args([
@@ -262,7 +273,7 @@ pub async fn analyze_speech_and_waveform(
     audio_path: &Path,
     total_duration_ms: u64,
 ) -> Result<(Vec<SpeechInterval>, Vec<f32>)> {
-    let mut child = Command::new(&cfg.ffmpeg_path)
+    let mut child = cmd_no_window(&cfg.ffmpeg_path)
         .args(["-v", "error", "-i"])
         .arg(audio_path)
         .args(["-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", "-"])
@@ -562,7 +573,7 @@ pub async fn cut_chunk_audio(
         )
     };
 
-    let output = Command::new(&cfg.ffmpeg_path)
+    let output = cmd_no_window(&cfg.ffmpeg_path)
         .args(["-y", "-v", "error", "-i"])
         .arg(proxy_audio)
         .args([

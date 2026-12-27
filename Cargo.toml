@@ -28,7 +28,7 @@ dirs = "5"
 sha2 = "0.10"
 hex = "0.4"
 base64 = "0.22"
-keyring = "3"
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 zip = { version = "2", default-features = false, features = ["deflate"] }
 axum = "0.7"
 notify = "6"

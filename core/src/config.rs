@@ -25,6 +25,7 @@ pub struct AppConfig {
     pub local_api_enabled: bool,
     pub local_api_port: u16,
     pub ui_language: String,
+    #[serde(default = "default_pricing_catalog")]
     pub pricing: HashMap<String, ModelPricing>,
 }
 

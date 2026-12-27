@@ -13,6 +13,7 @@ import {
   Shield,
 } from "lucide-react";
 import { open } from "@tauri-apps/plugin-dialog";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { api } from "./api";
 import { OnboardingWizard } from "./components/OnboardingWizard";
 import { TranscriptEditor } from "./components/TranscriptEditor";
@@ -79,6 +80,7 @@ export default function App() {
   useEffect(() => {
     refreshAll();
     let unlisten: (() => void) | undefined;
+    let unlistenDrop: (() => void) | undefined;
     api
       .onJobProgress((ev) => {
         setProgressMsg(`${ev.progress_pct.toFixed(0)}% · ${ev.message}`);
@@ -91,10 +93,36 @@ export default function App() {
         unlisten = fn;
       })
       .catch(() => {});
+
+    try {
+      getCurrentWebview()
+        .onDragDropEvent(async (event) => {
+          if (event.payload.type === "drop" && event.payload.paths.length > 0) {
+            setError(null);
+            try {
+              for (const p of event.payload.paths) {
+                const job = await api.createAndStartJob(p, options);
+                setSelectedJobId(job.id);
+              }
+              await refreshAll();
+            } catch (e) {
+              setError(String(e));
+            }
+          }
+        })
+        .then((fn) => {
+          unlistenDrop = fn;
+        })
+        .catch(() => {});
+    } catch {
+      // Outside Tauri webview (unit tests)
+    }
+
     return () => {
       if (unlisten) unlisten();
+      if (unlistenDrop) unlistenDrop();
     };
-  }, [selectedJobId]);
+  }, [selectedJobId, options]);
 
   useEffect(() => {
     if (selectedJobId) {
@@ -361,6 +389,20 @@ export default function App() {
               }}
             >
               {error}
+            </div>
+          )}
+
+          {details && details.job.error && (
+            <div
+              className="card"
+              style={{
+                marginBottom: 14,
+                borderColor: "rgba(239, 68, 68, 0.5)",
+                background: "rgba(239, 68, 68, 0.08)",
+                color: "#fca5a5",
+              }}
+            >
+              <strong>Állapot ({details.job.status}):</strong> {details.job.error}
             </div>
           )}
 

@@ -1,7 +1,6 @@
 use crate::config::AppConfig;
 use crate::error::{CoreError, Result};
 use std::path::PathBuf;
-use tokio::process::Command;
 use uuid::Uuid;
 
 /// Downloads audio-only track from YouTube / Podcast / direct URL using `yt-dlp`.
@@ -18,7 +17,7 @@ pub async fn download_audio_from_url(cfg: &AppConfig, url: &str) -> Result<PathB
     let id = Uuid::new_v4();
     let template = dl_dir.join(format!("{id}_%(title).80s.%(ext)s"));
 
-    let output = Command::new(&cfg.ytdlp_path)
+    let output = crate::audio::cmd_no_window(&cfg.ytdlp_path)
         .args([
             "--no-playlist",
             "-x",

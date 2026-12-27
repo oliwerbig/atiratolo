@@ -1,7 +1,6 @@
 use crate::config::AppConfig;
 use crate::error::{CoreError, Result};
 use std::path::{Path, PathBuf};
-use tokio::process::Command;
 
 /// Exports a highlight audio/video clip between `start_ms` and `end_ms` (Descript-light feature).
 pub async fn export_highlight_clip(
@@ -23,7 +22,7 @@ pub async fn export_highlight_clip(
     let start_s = start_ms as f64 / 1000.0;
     let dur_s = (end_ms - start_ms) as f64 / 1000.0;
 
-    let output = Command::new(&cfg.ffmpeg_path)
+    let output = crate::audio::cmd_no_window(&cfg.ffmpeg_path)
         .args([
             "-y",
             "-v",

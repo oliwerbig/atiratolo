@@ -153,6 +153,27 @@ impl GeminiApiBackend {
             .as_str()
             .ok_or_else(|| CoreError::InvalidModelOutput("Hiányzó file.uri".into()))?
             .to_string();
+
+        // Wait until Gemini finishes processing the uploaded audio file (ACTIVE state)
+        if json["file"]["state"].as_str() == Some("PROCESSING") {
+            let poll_url = format!("{GEMINI_BASE_URL}/v1beta/{name}?key={}", self.api_key);
+            for _ in 0..30 {
+                tokio::time::sleep(Duration::from_secs(1)).await;
+                if let Ok(pr) = self.client.get(&poll_url).send().await {
+                    if let Ok(st) = pr.json::<Value>().await {
+                        match st["state"].as_str() {
+                            Some("ACTIVE") => break,
+                            Some("FAILED") => {
+                                return Err(CoreError::Audio(
+                                    "A Gemini Files API feldolgozása sikertelen volt a hangdarabon.".into(),
+                                ));
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+            }
+        }
         Ok((name, uri))
     }
 
@@ -290,11 +311,11 @@ impl TranscriptionBackend for GeminiApiBackend {
         let audio_part = if meta.len() <= 900_000 {
             let bytes = tokio::fs::read(audio_path).await?;
             let b64 = base64::engine::general_purpose::STANDARD.encode(bytes);
-            json!({ "inline_data": { "mime_type": mime, "data": b64 } })
+            json!({ "inlineData": { "mimeType": mime, "data": b64 } })
         } else {
             let (fname, furi) = self.upload_file(audio_path, mime).await?;
             uploaded_name = Some(fname);
-            json!({ "file_data": { "mime_type": mime, "file_uri": furi } })
+            json!({ "fileData": { "mimeType": mime, "fileUri": furi } })
         };
 
         let sys_prompt = build_transcription_system_prompt(ctx);
@@ -309,7 +330,7 @@ impl TranscriptionBackend for GeminiApiBackend {
         }
 
         let payload = json!({
-            "system_instruction": { "parts": [{ "text": sys_prompt }] },
+            "systemInstruction": { "parts": [{ "text": sys_prompt }] },
             "contents": [{
                 "role": "user",
                 "parts": [

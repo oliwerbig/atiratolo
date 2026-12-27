@@ -172,12 +172,34 @@ async fn create_and_start_job(
     });
 
     let cfg_webhook = state.cfg.lock().await.webhook_url.clone();
+    let app_done = app.clone();
     tokio::spawn(async move {
-        if let Ok(details) = engine.run_job(&jid, backend).await {
-            if let Some(url) = cfg_webhook {
-                if !url.trim().is_empty() {
-                    let _ = integrations::send_webhook(&url, &details).await;
+        match engine.run_job(&jid, backend).await {
+            Ok(details) => {
+                if let Some(url) = cfg_webhook {
+                    if !url.trim().is_empty() {
+                        let _ = integrations::send_webhook(&url, &details).await;
+                    }
                 }
+            }
+            Err(e) => {
+                let st = engine
+                    .db
+                    .get_job(&jid)
+                    .map(|j| j.status)
+                    .unwrap_or(JobStatus::Failed);
+                let _ = app_done.emit(
+                    "job-progress",
+                    &JobProgressEvent {
+                        job_id: jid,
+                        status: st,
+                        completed_chunks: 0,
+                        total_chunks: 0,
+                        progress_pct: 0.0,
+                        cost_usd_actual: 0.0,
+                        message: e.to_string(),
+                    },
+                );
             }
         }
     });

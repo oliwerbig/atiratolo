@@ -2,7 +2,7 @@ use crate::config::AppConfig;
 use crate::error::{CoreError, Result};
 use std::path::PathBuf;
 use std::process::Stdio;
-use tokio::process::{Child, Command};
+use tokio::process::Child;
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -29,18 +29,18 @@ impl ActiveRecording {
         let ts = chrono::Utc::now().format("%Y%m%d_%H%M%S");
         let output_path = rec_dir.join(format!("meeting_{ts}_{}.m4a", Uuid::new_v4().simple()));
 
-        let mut cmd = Command::new(&cfg.ffmpeg_path);
+        let mut cmd = crate::audio::cmd_no_window(&cfg.ffmpeg_path);
         cmd.args(["-y", "-v", "error"]);
 
         #[cfg(target_os = "windows")]
         {
-            let dev = device_name.unwrap_or("default");
-            if source == RecordingSource::SystemAndMic {
-                // DirectShow mic + stereo mix / loopback if available; falls back to specified device
-                cmd.args(["-f", "dshow", "-i", &format!("audio={dev}")]);
+            let detected = if let Some(d) = device_name {
+                d.to_string()
             } else {
-                cmd.args(["-f", "dshow", "-i", &format!("audio={dev}")]);
-            }
+                detect_first_windows_audio_device(&cfg.ffmpeg_path).await?
+            };
+            let _ = source;
+            cmd.args(["-f", "dshow", "-i", &format!("audio={detected}")]);
         }
 
         #[cfg(target_os = "macos")]
@@ -92,4 +92,28 @@ impl ActiveRecording {
         let _ = self.child.kill().await;
         Ok(self.output_path)
     }
+}
+
+#[cfg(target_os = "windows")]
+async fn detect_first_windows_audio_device(ffmpeg_path: &str) -> Result<String> {
+    let output = crate::audio::cmd_no_window(ffmpeg_path)
+        .args(["-list_devices", "true", "-f", "dshow", "-i", "dummy"])
+        .output()
+        .await
+        .map_err(|e| CoreError::Ffmpeg(format!("Hangbemenet lekérdezési hiba: {e}")))?;
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    for line in stderr.lines() {
+        if line.contains("(audio)") {
+            if let Some(first_q) = line.find('"') {
+                if let Some(rest) = line.get(first_q + 1..) {
+                    if let Some(end_q) = rest.find('"') {
+                        return Ok(rest[..end_q].to_string());
+                    }
+                }
+            }
+        }
+    }
+    Err(CoreError::Audio(
+        "Nem található DirectShow mikrofon/hangbemenet a gépen.".into(),
+    ))
 }
